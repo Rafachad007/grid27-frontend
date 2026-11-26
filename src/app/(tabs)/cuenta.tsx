@@ -45,7 +45,8 @@ export default function CuentaScreen() {
       setOrdenes([]);
       return;
     }
-    api.get('/ordenes/')
+    api
+      .get('/ordenes/')
       .then((res) => {
         const lista = res.data.results ? res.data.results : res.data;
         setOrdenes(lista);
@@ -108,44 +109,43 @@ export default function CuentaScreen() {
   };
 
   const renderPanelConfiguracion = () => (
-    <View style={{ width: '100%', marginTop: 4 }}>
+    <View
+      style={[
+        styles.accordionCard,
+        { borderColor: colors.border, backgroundColor: colors.card },
+      ]}
+    >
       <Pressable
-        style={[
-          styles.menuBtn,
-          { borderColor: colors.border, backgroundColor: colors.card, marginBottom: configAbierta ? 0 : 12 },
-        ]}
+        style={styles.accordionHeader}
         onPress={() => setConfigAbierta(!configAbierta)}
       >
         <View style={styles.rowCenter}>
-          <Ionicons name="settings-outline" size={20} color={colors.text} />
+          <View style={[styles.iconCircleSmall, { backgroundColor: colors.surface }]}>
+            <Ionicons name="settings-outline" size={17} color={colors.text} />
+          </View>
           <Text style={[styles.menuBtnText, { color: colors.text }]}>{t.settings}</Text>
         </View>
         <Ionicons
-          name={configAbierta ? 'chevron-up-sharp' : 'chevron-down-sharp'}
-          size={20}
-          color={colors.text}
+          name={configAbierta ? 'chevron-up' : 'chevron-down'}
+          size={19}
+          color={colors.subtext}
         />
       </Pressable>
 
       {configAbierta && (
-        <View
-          style={[
-            styles.settingsBody,
-            { borderColor: colors.border, backgroundColor: colors.surface },
-          ]}
-        >
-          <Text style={[styles.settingGroupTitle, { color: colors.text }]}>{t.themeLabel}</Text>
-          <View style={[styles.toggleGroup, { borderColor: colors.border }]}>
+        <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
+          <Text style={[styles.settingGroupTitle, { color: colors.subtext }]}>{t.themeLabel}</Text>
+          <View style={[styles.toggleGroup, { backgroundColor: colors.surface }]}>
             <Pressable
               style={[
                 styles.toggleOption,
-                { backgroundColor: theme === 'light' ? colors.btnBg : colors.card },
+                { backgroundColor: theme === 'light' ? colors.btnBg : 'transparent' },
               ]}
               onPress={() => setTheme('light')}
             >
               <Ionicons
                 name="sunny-outline"
-                size={16}
+                size={15}
                 color={theme === 'light' ? colors.btnText : colors.text}
               />
               <Text
@@ -161,13 +161,13 @@ export default function CuentaScreen() {
             <Pressable
               style={[
                 styles.toggleOption,
-                { backgroundColor: theme === 'dark' ? colors.btnBg : colors.card },
+                { backgroundColor: theme === 'dark' ? colors.btnBg : 'transparent' },
               ]}
               onPress={() => setTheme('dark')}
             >
               <Ionicons
                 name="moon-outline"
-                size={16}
+                size={15}
                 color={theme === 'dark' ? colors.btnText : colors.text}
               />
               <Text
@@ -181,14 +181,14 @@ export default function CuentaScreen() {
             </Pressable>
           </View>
 
-          <Text style={[styles.settingGroupTitle, { color: colors.text, marginTop: 16 }]}>
+          <Text style={[styles.settingGroupTitle, { color: colors.subtext, marginTop: 16 }]}>
             {t.languageLabel}
           </Text>
-          <View style={[styles.toggleGroup, { borderColor: colors.border }]}>
+          <View style={[styles.toggleGroup, { backgroundColor: colors.surface }]}>
             <Pressable
               style={[
                 styles.toggleOption,
-                { backgroundColor: language === 'es' ? colors.btnBg : colors.card },
+                { backgroundColor: language === 'es' ? colors.btnBg : 'transparent' },
               ]}
               onPress={() => setLanguage('es')}
             >
@@ -205,7 +205,7 @@ export default function CuentaScreen() {
             <Pressable
               style={[
                 styles.toggleOption,
-                { backgroundColor: language === 'en' ? colors.btnBg : colors.card },
+                { backgroundColor: language === 'en' ? colors.btnBg : 'transparent' },
               ]}
               onPress={() => setLanguage('en')}
             >
@@ -236,64 +236,64 @@ export default function CuentaScreen() {
     return (
       <ScrollView
         style={[styles.container, { backgroundColor: colors.bg }]}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 44 }}
       >
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>{t.myAccount}</Text>
         </View>
 
         <View style={styles.profileBox}>
-          <View style={[styles.avatar, { backgroundColor: colors.btnBg }]}>
-            <Text style={[styles.avatarText, { color: colors.btnText }]}>
-              {username ? username.slice(0, 2).toUpperCase() : 'G27'}
-            </Text>
+          <View
+            style={[
+              styles.profileCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <View style={[styles.avatar, { backgroundColor: colors.btnBg }]}>
+              <Text style={[styles.avatarText, { color: colors.btnText }]}>
+                {username ? username.slice(0, 2).toUpperCase() : 'G27'}
+              </Text>
+            </View>
+
+            <Text style={[styles.welcomeLabel, { color: colors.subtext }]}>{t.activeSession}</Text>
+            <Text style={[styles.usernameTitle, { color: colors.text }]}>@{username}</Text>
+
+            <View style={[styles.tokenBadge, { backgroundColor: colors.surface }]}>
+              <Ionicons name="shield-checkmark" size={14} color={colors.text} />
+              <Text style={[styles.tokenBadgeText, { color: colors.text }]}>
+                {t.jwtAuthenticated}
+              </Text>
+            </View>
           </View>
-
-          <Text style={[styles.welcomeLabel, { color: colors.subtext }]}>{t.activeSession}</Text>
-          <Text style={[styles.usernameTitle, { color: colors.text }]}>@{username}</Text>
-
-          <View style={[styles.tokenBadge, { backgroundColor: colors.btnBg }]}>
-            <Ionicons name="shield-checkmark-sharp" size={16} color={colors.btnText} />
-            <Text style={[styles.tokenBadgeText, { color: colors.btnText }]}>
-              {t.jwtAuthenticated}
-            </Text>
-          </View>
-
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
           {/* MIS PEDIDOS */}
-          <View style={{ width: '100%' }}>
+          <View
+            style={[
+              styles.accordionCard,
+              { borderColor: colors.border, backgroundColor: colors.card },
+            ]}
+          >
             <Pressable
-              style={[
-                styles.menuBtn,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: colors.card,
-                  marginBottom: pedidosAbiertos ? 0 : 12,
-                },
-              ]}
+              style={styles.accordionHeader}
               onPress={() => setPedidosAbiertos(!pedidosAbiertos)}
             >
               <View style={styles.rowCenter}>
-                <Ionicons name="receipt-outline" size={20} color={colors.text} />
+                <View style={[styles.iconCircleSmall, { backgroundColor: colors.surface }]}>
+                  <Ionicons name="receipt-outline" size={17} color={colors.text} />
+                </View>
                 <Text style={[styles.menuBtnText, { color: colors.text }]}>
                   {t.myOrders} ({ordenes.length})
                 </Text>
               </View>
               <Ionicons
-                name={pedidosAbiertos ? 'chevron-up-sharp' : 'chevron-down-sharp'}
-                size={20}
-                color={colors.text}
+                name={pedidosAbiertos ? 'chevron-up' : 'chevron-down'}
+                size={19}
+                color={colors.subtext}
               />
             </Pressable>
 
             {pedidosAbiertos && (
-              <View
-                style={[
-                  styles.settingsBody,
-                  { borderColor: colors.border, backgroundColor: colors.surface },
-                ]}
-              >
+              <View style={[styles.accordionBody, { borderTopColor: colors.border }]}>
                 {ordenes.length === 0 ? (
                   <Text style={[styles.emptyOrderText, { color: colors.subtext }]}>
                     {t.noOrdersYet}
@@ -304,7 +304,7 @@ export default function CuentaScreen() {
                       key={ord.id}
                       style={[
                         styles.orderCard,
-                        { borderColor: colors.border, backgroundColor: colors.card },
+                        { borderColor: colors.border, backgroundColor: colors.bg },
                       ]}
                     >
                       <View style={styles.orderTopRow}>
@@ -319,13 +319,13 @@ export default function CuentaScreen() {
                       </View>
 
                       <Text style={[styles.orderDateText, { color: colors.subtext }]}>
-                        {new Date(ord.fecha).toLocaleDateString()} • {t.deliveredTo}{' '}
+                        {new Date(ord.fecha).toLocaleDateString()} · {t.deliveredTo}{' '}
                         {ord.direccion_envio}
                       </Text>
 
                       {ord.detalles.map((det) => (
                         <Text key={det.id} style={[styles.orderDetailLine, { color: colors.text }]}>
-                          • {det.cantidad}x {det.producto_nombre.toUpperCase()} [{det.talla}]
+                          • {det.cantidad}x {det.producto_nombre} ({det.talla})
                         </Text>
                       ))}
 
@@ -343,22 +343,39 @@ export default function CuentaScreen() {
             style={[styles.menuBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
             onPress={() => router.push('/(tabs)/favoritos' as any)}
           >
-            <Text style={[styles.menuBtnText, { color: colors.text }]}>{t.myFavorites}</Text>
-            <Ionicons name="arrow-forward" size={20} color={colors.text} />
+            <View style={styles.rowCenter}>
+              <View style={[styles.iconCircleSmall, { backgroundColor: colors.surface }]}>
+                <Ionicons name="heart-outline" size={17} color={colors.text} />
+              </View>
+              <Text style={[styles.menuBtnText, { color: colors.text }]}>{t.myFavorites}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
           </Pressable>
 
           <Pressable
             style={[styles.menuBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
             onPress={() => router.push('/(tabs)/carrito' as any)}
           >
-            <Text style={[styles.menuBtnText, { color: colors.text }]}>{t.viewMyCart}</Text>
-            <Ionicons name="arrow-forward" size={20} color={colors.text} />
+            <View style={styles.rowCenter}>
+              <View style={[styles.iconCircleSmall, { backgroundColor: colors.surface }]}>
+                <Ionicons name="bag-outline" size={17} color={colors.text} />
+              </View>
+              <Text style={[styles.menuBtnText, { color: colors.text }]}>{t.viewMyCart}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
           </Pressable>
 
           {renderPanelConfiguracion()}
 
-          <Pressable style={[styles.logoutBtn, { backgroundColor: colors.btnBg }]} onPress={logout}>
-            <Text style={[styles.logoutBtnText, { color: colors.btnText }]}>{t.logout}</Text>
+          <Pressable
+            style={[
+              styles.logoutBtn,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+            onPress={logout}
+          >
+            <Ionicons name="log-out-outline" size={18} color={colors.text} />
+            <Text style={[styles.logoutBtnText, { color: colors.text }]}>{t.logout}</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -368,18 +385,18 @@ export default function CuentaScreen() {
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.bg }]}
-      contentContainerStyle={{ paddingBottom: 40 }}
+      contentContainerStyle={{ paddingBottom: 44 }}
     >
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <Text style={[styles.headerTitle, { color: colors.text }]}>{t.accessTitle}</Text>
       </View>
 
       <View style={styles.formBox}>
-        <View style={[styles.switchRow, { borderColor: colors.border }]}>
+        <View style={[styles.switchRow, { backgroundColor: colors.surface }]}>
           <Pressable
             style={[
               styles.switchTab,
-              { backgroundColor: !modoRegistro ? colors.btnBg : colors.card },
+              { backgroundColor: !modoRegistro ? colors.btnBg : 'transparent' },
             ]}
             onPress={() => {
               setModoRegistro(false);
@@ -400,7 +417,7 @@ export default function CuentaScreen() {
           <Pressable
             style={[
               styles.switchTab,
-              { backgroundColor: modoRegistro ? colors.btnBg : colors.card },
+              { backgroundColor: modoRegistro ? colors.btnBg : 'transparent' },
             ]}
             onPress={() => {
               setModoRegistro(true);
@@ -419,133 +436,139 @@ export default function CuentaScreen() {
           </Pressable>
         </View>
 
-        {errorMsg && (
-          <View
-            style={[
-              styles.errorBox,
-              { borderColor: colors.border, backgroundColor: colors.surface },
-            ]}
-          >
-            <Text style={[styles.errorText, { color: colors.text }]}>{errorMsg}</Text>
-          </View>
-        )}
-
-        <Text style={[styles.label, { color: colors.text }]}>{t.userLabel}</Text>
-        <TextInput
-          style={[
-            styles.input,
-            { borderColor: colors.border, color: colors.text, backgroundColor: colors.card },
-          ]}
-          placeholder="ej. rafa27"
-          placeholderTextColor={colors.subtext}
-          autoCapitalize="none"
-          value={userInput}
-          onChangeText={setUserInput}
-        />
-
-        {modoRegistro && (
-          <>
-            <Text style={[styles.label, { color: colors.text }]}>{t.nameLabel}</Text>
-            <TextInput
-              style={[
-                styles.input,
-                { borderColor: colors.border, color: colors.text, backgroundColor: colors.card },
-              ]}
-              placeholder={t.namePlaceholder}
-              placeholderTextColor={colors.subtext}
-              value={nombreInput}
-              onChangeText={setNombreInput}
-            />
-
-            <Text style={[styles.label, { color: colors.text }]}>{t.emailLabel}</Text>
-            <TextInput
-              style={[
-                styles.input,
-                { borderColor: colors.border, color: colors.text, backgroundColor: colors.card },
-              ]}
-              placeholder="correo@ejemplo.com"
-              placeholderTextColor={colors.subtext}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={emailInput}
-              onChangeText={setEmailInput}
-            />
-          </>
-        )}
-
-        <Text style={[styles.label, { color: colors.text }]}>{t.passwordLabel}</Text>
         <View
           style={[
-            styles.passwordWrapper,
-            { borderColor: colors.border, backgroundColor: colors.card },
+            styles.formCard,
+            { backgroundColor: colors.card, borderColor: colors.border },
           ]}
         >
+          {errorMsg && (
+            <View
+              style={[
+                styles.errorBox,
+                { borderColor: colors.border, backgroundColor: colors.surface },
+              ]}
+            >
+              <Ionicons name="alert-circle-outline" size={16} color={colors.text} />
+              <Text style={[styles.errorText, { color: colors.text }]}>{errorMsg}</Text>
+            </View>
+          )}
+
+          <Text style={[styles.label, { color: colors.subtext }]}>{t.userLabel}</Text>
           <TextInput
-            style={[styles.passwordInput, { color: colors.text }]}
-            placeholder="••••••••"
+            style={[
+              styles.input,
+              { borderColor: colors.border, color: colors.text, backgroundColor: colors.bg },
+            ]}
+            placeholder="ej. rafa27"
             placeholderTextColor={colors.subtext}
-            secureTextEntry={!mostrarPassword}
             autoCapitalize="none"
-            value={passwordInput}
-            onChangeText={setPasswordInput}
+            value={userInput}
+            onChangeText={setUserInput}
           />
-          <Pressable
-            onPress={() => setMostrarPassword((prev) => !prev)}
-            style={styles.eyeBtn}
+
+          {modoRegistro && (
+            <>
+              <Text style={[styles.label, { color: colors.subtext }]}>{t.nameLabel}</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  { borderColor: colors.border, color: colors.text, backgroundColor: colors.bg },
+                ]}
+                placeholder={t.namePlaceholder}
+                placeholderTextColor={colors.subtext}
+                value={nombreInput}
+                onChangeText={setNombreInput}
+              />
+
+              <Text style={[styles.label, { color: colors.subtext }]}>{t.emailLabel}</Text>
+              <TextInput
+                style={[
+                  styles.input,
+                  { borderColor: colors.border, color: colors.text, backgroundColor: colors.bg },
+                ]}
+                placeholder="correo@ejemplo.com"
+                placeholderTextColor={colors.subtext}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                value={emailInput}
+                onChangeText={setEmailInput}
+              />
+            </>
+          )}
+
+          <Text style={[styles.label, { color: colors.subtext }]}>{t.passwordLabel}</Text>
+          <View
+            style={[
+              styles.passwordWrapper,
+              { borderColor: colors.border, backgroundColor: colors.bg },
+            ]}
           >
-            <Ionicons
-              name={mostrarPassword ? 'eye-off-outline' : 'eye-outline'}
-              size={22}
-              color={colors.text}
+            <TextInput
+              style={[styles.passwordInput, { color: colors.text }]}
+              placeholder="••••••••"
+              placeholderTextColor={colors.subtext}
+              secureTextEntry={!mostrarPassword}
+              autoCapitalize="none"
+              value={passwordInput}
+              onChangeText={setPasswordInput}
             />
+            <Pressable
+              onPress={() => setMostrarPassword((prev) => !prev)}
+              style={styles.eyeBtn}
+            >
+              <Ionicons
+                name={mostrarPassword ? 'eye-off-outline' : 'eye-outline'}
+                size={20}
+                color={colors.subtext}
+              />
+            </Pressable>
+          </View>
+
+          {modoRegistro && (
+            <>
+              <Text style={[styles.label, { color: colors.subtext }]}>{t.confirmPasswordLabel}</Text>
+              <View
+                style={[
+                  styles.passwordWrapper,
+                  { borderColor: colors.border, backgroundColor: colors.bg },
+                ]}
+              >
+                <TextInput
+                  style={[styles.passwordInput, { color: colors.text }]}
+                  placeholder="••••••••"
+                  placeholderTextColor={colors.subtext}
+                  secureTextEntry={!mostrarConfirmPassword}
+                  autoCapitalize="none"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                />
+                <Pressable
+                  onPress={() => setMostrarConfirmPassword((prev) => !prev)}
+                  style={styles.eyeBtn}
+                >
+                  <Ionicons
+                    name={mostrarConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={colors.subtext}
+                  />
+                </Pressable>
+              </View>
+            </>
+          )}
+
+          <Pressable
+            style={[styles.submitBtn, { backgroundColor: colors.btnBg }, enviando && { opacity: 0.7 }]}
+            onPress={handleSubmit}
+            disabled={enviando}
+          >
+            <Text style={[styles.submitBtnText, { color: colors.btnText }]}>
+              {enviando ? t.processing : modoRegistro ? t.createAccount : t.enterBtn}
+            </Text>
           </Pressable>
         </View>
 
-        {modoRegistro && (
-          <>
-            <Text style={[styles.label, { color: colors.text }]}>{t.confirmPasswordLabel}</Text>
-            <View
-              style={[
-                styles.passwordWrapper,
-                { borderColor: colors.border, backgroundColor: colors.card },
-              ]}
-            >
-              <TextInput
-                style={[styles.passwordInput, { color: colors.text }]}
-                placeholder="••••••••"
-                placeholderTextColor={colors.subtext}
-                secureTextEntry={!mostrarConfirmPassword}
-                autoCapitalize="none"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-              />
-              <Pressable
-                onPress={() => setMostrarConfirmPassword((prev) => !prev)}
-                style={styles.eyeBtn}
-              >
-                <Ionicons
-                  name={mostrarConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={22}
-                  color={colors.text}
-                />
-              </Pressable>
-            </View>
-          </>
-        )}
-
-        <Pressable
-          style={[styles.submitBtn, { backgroundColor: colors.btnBg }, enviando && { opacity: 0.7 }]}
-          onPress={handleSubmit}
-          disabled={enviando}
-        >
-          <Text style={[styles.submitBtnText, { color: colors.btnText }]}>
-            {enviando ? t.processing : modoRegistro ? t.createAccount : t.enterBtn}
-          </Text>
-        </Pressable>
-
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        {renderPanelConfiguracion()}
+        <View style={{ marginTop: 16 }}>{renderPanelConfiguracion()}</View>
       </View>
     </ScrollView>
   );
@@ -555,91 +578,152 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingTop: 40 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 4,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  headerTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
-  formBox: { padding: 20 },
-  switchRow: { flexDirection: 'row', borderWidth: 3, marginBottom: 24 },
-  switchTab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
-  switchText: { fontSize: 13, fontWeight: '900', letterSpacing: 1 },
-  errorBox: { borderWidth: 3, padding: 12, marginBottom: 16 },
-  errorText: { fontWeight: '800', fontSize: 13 },
-  label: { fontSize: 12, fontWeight: '900', letterSpacing: 1, marginBottom: 6 },
+  headerTitle: { fontSize: 20, fontWeight: '800', letterSpacing: 0.4 },
+
+  formBox: { padding: 16 },
+  switchRow: {
+    flexDirection: 'row',
+    borderRadius: 999,
+    padding: 4,
+    marginBottom: 16,
+  },
+  switchTab: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  switchText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
+
+  formCard: {
+    borderWidth: 1,
+    borderRadius: 24,
+    padding: 18,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 11,
+    marginBottom: 14,
+  },
+  errorText: { fontWeight: '600', fontSize: 12, flex: 1 },
+  label: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6 },
   input: {
-    borderWidth: 3,
+    borderWidth: 1,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
-    fontWeight: '600',
-    marginBottom: 18,
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 16,
   },
   passwordWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 3,
-    marginBottom: 18,
+    borderWidth: 1,
+    borderRadius: 16,
+    marginBottom: 16,
   },
   passwordInput: {
     flex: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '500',
   },
   eyeBtn: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     justifyContent: 'center',
     alignItems: 'center',
   },
   submitBtn: {
-    padding: 18,
+    paddingVertical: 16,
+    borderRadius: 999,
     alignItems: 'center',
-    marginTop: 8,
-    borderBottomWidth: 5,
-    borderRightWidth: 5,
-    borderColor: '#555',
+    marginTop: 6,
   },
-  submitBtnText: { fontSize: 16, fontWeight: '900', letterSpacing: 2 },
-  profileBox: { padding: 20, alignItems: 'center' },
-  avatar: { width: 84, height: 84, justifyContent: 'center', alignItems: 'center', marginTop: 12 },
-  avatarText: { fontSize: 28, fontWeight: '900' },
-  welcomeLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1.5, marginTop: 16 },
-  usernameTitle: { fontSize: 28, fontWeight: '900', marginTop: 2 },
+  submitBtnText: { fontSize: 13, fontWeight: '800', letterSpacing: 1 },
+
+  profileBox: { padding: 16 },
+  profileCard: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: 24,
+    padding: 22,
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: { fontSize: 24, fontWeight: '800', letterSpacing: 1 },
+  welcomeLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1.2, marginTop: 14 },
+  usernameTitle: { fontSize: 24, fontWeight: '800', marginTop: 2 },
   tokenBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
+    borderRadius: 999,
     marginTop: 10,
   },
-  tokenBadgeText: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
-  divider: { width: '100%', height: 4, marginVertical: 24 },
+  tokenBadgeText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+
+  accordionCard: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  accordionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 15,
+  },
+  accordionBody: {
+    borderTopWidth: 1,
+    padding: 15,
+  },
   menuBtn: {
     width: '100%',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderWidth: 3,
-    padding: 16,
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 15,
     marginBottom: 12,
+  },
+  iconCircleSmall: {
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   rowCenter: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  menuBtnText: { fontSize: 14, fontWeight: '900', letterSpacing: 1 },
-  settingsBody: {
-    width: '100%',
-    borderWidth: 3,
-    borderTopWidth: 0,
-    padding: 16,
-    marginBottom: 12,
-  },
-  emptyOrderText: { fontSize: 13, fontWeight: '600' },
+  menuBtnText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
+
+  emptyOrderText: { fontSize: 13, fontWeight: '500' },
   orderCard: {
-    borderWidth: 2,
-    padding: 12,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 13,
     marginBottom: 10,
   },
   orderTopRow: {
@@ -648,23 +732,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  orderIdText: { fontSize: 14, fontWeight: '900' },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 2 },
-  statusText: { fontSize: 10, fontWeight: '900', letterSpacing: 0.8 },
-  orderDateText: { fontSize: 11, fontWeight: '700', marginBottom: 8 },
-  orderDetailLine: { fontSize: 12, fontWeight: '700', marginBottom: 2 },
-  orderTotalText: { fontSize: 14, fontWeight: '900', marginTop: 8 },
-  settingGroupTitle: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 8 },
-  toggleGroup: { flexDirection: 'row', borderWidth: 2 },
+  orderIdText: { fontSize: 13, fontWeight: '800' },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 },
+  statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  orderDateText: { fontSize: 11, fontWeight: '500', marginBottom: 8 },
+  orderDetailLine: { fontSize: 12, fontWeight: '600', marginBottom: 3 },
+  orderTotalText: { fontSize: 13, fontWeight: '800', marginTop: 8 },
+
+  settingGroupTitle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 8 },
+  toggleGroup: {
+    flexDirection: 'row',
+    borderRadius: 999,
+    padding: 4,
+  },
   toggleOption: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    borderRadius: 999,
   },
-  toggleOptionText: { fontSize: 12, fontWeight: '900', letterSpacing: 0.5 },
-  logoutBtn: { width: '100%', padding: 18, alignItems: 'center', marginTop: 12 },
-  logoutBtnText: { fontSize: 14, fontWeight: '900', letterSpacing: 2 },
+  toggleOptionText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+
+  logoutBtn: {
+    width: '100%',
+    paddingVertical: 15,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  logoutBtnText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
 });

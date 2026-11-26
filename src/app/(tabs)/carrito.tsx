@@ -71,7 +71,9 @@ export default function CarritoScreen() {
             { borderColor: colors.border, backgroundColor: colors.card },
           ]}
         >
-          <Ionicons name="checkmark-sharp" size={48} color={colors.text} />
+          <View style={[styles.successCircle, { backgroundColor: colors.surface }]}>
+            <Ionicons name="checkmark" size={38} color={colors.text} />
+          </View>
           <Text style={[styles.confirmTitle, { color: colors.text }]}>
             {t.orderRegistered} #{ordenCreadaId}
           </Text>
@@ -92,7 +94,7 @@ export default function CarritoScreen() {
           <Pressable
             style={[
               styles.secondaryBtn,
-              { borderColor: colors.border, backgroundColor: colors.card, width: '100%' },
+              { borderColor: colors.border, backgroundColor: colors.surface, width: '100%' },
             ]}
             onPress={() => {
               setOrdenCreadaId(null);
@@ -111,11 +113,21 @@ export default function CarritoScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>
-          {t.cartTitle} ({totalItems})
-        </Text>
+        <View style={styles.headerTitleRow}>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>{t.cartTitle}</Text>
+          <View style={[styles.countPill, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.countPillText, { color: colors.subtext }]}>{totalItems}</Text>
+          </View>
+        </View>
+
         {items.length > 0 && (
-          <Pressable onPress={clearCart}>
+          <Pressable
+            onPress={clearCart}
+            style={[
+              styles.clearPill,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <Text style={[styles.clearText, { color: colors.text }]}>{t.emptyCartBtn}</Text>
           </Pressable>
         )}
@@ -123,7 +135,9 @@ export default function CarritoScreen() {
 
       {items.length === 0 ? (
         <View style={styles.centerBox}>
-          <Ionicons name="bag-outline" size={64} color={colors.text} />
+          <View style={[styles.emptyIconCircle, { backgroundColor: colors.surface }]}>
+            <Ionicons name="bag-outline" size={38} color={colors.subtext} />
+          </View>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>{t.emptyCartTitle}</Text>
           <Text style={[styles.emptySub, { color: colors.subtext }]}>{t.emptyCartSub}</Text>
           <Pressable
@@ -158,41 +172,56 @@ export default function CarritoScreen() {
                 <View style={styles.itemInfo}>
                   <View style={styles.itemTopRow}>
                     <Text style={[styles.itemName, { color: colors.text }]} numberOfLines={1}>
-                      {item.nombre.toUpperCase()}
+                      {item.nombre}
                     </Text>
-                    <Pressable onPress={() => removeFromCart(item.id, item.talla)}>
-                      <Ionicons name="trash-outline" size={20} color={colors.text} />
+                    <Pressable
+                      onPress={() => removeFromCart(item.id, item.talla)}
+                      style={[styles.trashBtn, { backgroundColor: colors.surface }]}
+                    >
+                      <Ionicons name="trash-outline" size={16} color={colors.subtext} />
                     </Pressable>
                   </View>
 
-                  <Text style={[styles.itemSize, { color: colors.subtext }]}>
-                    {t.sizePrefix} {item.talla} (MAX: {item.stockMax})
-                  </Text>
-                  <Text style={[styles.itemPrice, { color: colors.text }]}>
-                    ${(item.precio * item.cantidad).toFixed(2)} MXN
-                  </Text>
+                  <View style={styles.metaRow}>
+                    <View style={[styles.sizeTag, { backgroundColor: colors.surface }]}>
+                      <Text style={[styles.itemSize, { color: colors.subtext }]}>
+                        {t.sizePrefix}: {item.talla}
+                      </Text>
+                    </View>
+                    <Text style={[styles.stockHint, { color: colors.subtext }]}>
+                      Max {item.stockMax}
+                    </Text>
+                  </View>
 
-                  <View style={styles.qtyRow}>
-                    <Pressable
-                      style={[styles.qtyBtn, { borderColor: colors.border }]}
-                      onPress={() => updateQuantity(item.id, item.talla, -1)}
-                    >
-                      <Text style={[styles.qtyBtnText, { color: colors.text }]}>-</Text>
-                    </Pressable>
-                    <Text style={[styles.qtyValue, { color: colors.text }]}>{item.cantidad}</Text>
-                    <Pressable
+                  <View style={styles.bottomItemRow}>
+                    <Text style={[styles.itemPrice, { color: colors.text }]}>
+                      ${(item.precio * item.cantidad).toFixed(2)} MXN
+                    </Text>
+
+                    <View
                       style={[
-                        styles.qtyBtn,
-                        {
-                          borderColor: colors.border,
-                          opacity: item.cantidad >= item.stockMax ? 0.35 : 1,
-                        },
+                        styles.qtyPillContainer,
+                        { backgroundColor: colors.surface, borderColor: colors.border },
                       ]}
-                      disabled={item.cantidad >= item.stockMax}
-                      onPress={() => updateQuantity(item.id, item.talla, 1)}
                     >
-                      <Text style={[styles.qtyBtnText, { color: colors.text }]}>+</Text>
-                    </Pressable>
+                      <Pressable
+                        style={styles.qtyBtn}
+                        onPress={() => updateQuantity(item.id, item.talla, -1)}
+                      >
+                        <Ionicons name="remove" size={15} color={colors.text} />
+                      </Pressable>
+                      <Text style={[styles.qtyValue, { color: colors.text }]}>{item.cantidad}</Text>
+                      <Pressable
+                        style={[
+                          styles.qtyBtn,
+                          { opacity: item.cantidad >= item.stockMax ? 0.35 : 1 },
+                        ]}
+                        disabled={item.cantidad >= item.stockMax}
+                        onPress={() => updateQuantity(item.id, item.talla, 1)}
+                      >
+                        <Ionicons name="add" size={15} color={colors.text} />
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               </View>
@@ -202,7 +231,7 @@ export default function CarritoScreen() {
           <View
             style={[
               styles.footer,
-              { borderTopColor: colors.border, backgroundColor: colors.bg },
+              { borderTopColor: colors.border, backgroundColor: colors.card },
             ]}
           >
             {errorCheckout && (
@@ -212,19 +241,20 @@ export default function CarritoScreen() {
                   { borderColor: colors.border, backgroundColor: colors.surface },
                 ]}
               >
+                <Ionicons name="alert-circle-outline" size={16} color={colors.text} />
                 <Text style={[styles.errorText, { color: colors.text }]}>{errorCheckout}</Text>
               </View>
             )}
 
             {isAuthenticated && (
-              <View style={{ marginBottom: 12 }}>
-                <Text style={[styles.shippingLabel, { color: colors.text }]}>
+              <View style={{ marginBottom: 14 }}>
+                <Text style={[styles.shippingLabel, { color: colors.subtext }]}>
                   {t.shippingLabel}
                 </Text>
                 <TextInput
                   style={[
                     styles.shippingInput,
-                    { borderColor: colors.border, color: colors.text, backgroundColor: colors.card },
+                    { borderColor: colors.border, color: colors.text, backgroundColor: colors.bg },
                   ]}
                   placeholder={t.shippingPlaceholder}
                   placeholderTextColor={colors.subtext}
@@ -235,7 +265,7 @@ export default function CarritoScreen() {
             )}
 
             <View style={styles.totalRow}>
-              <Text style={[styles.totalLabel, { color: colors.text }]}>{t.totalToPay}</Text>
+              <Text style={[styles.totalLabel, { color: colors.subtext }]}>{t.totalToPay}</Text>
               <Text style={[styles.totalAmount, { color: colors.text }]}>
                 ${totalPrice.toFixed(2)} MXN
               </Text>
@@ -257,6 +287,7 @@ export default function CarritoScreen() {
                   ? t.processingOrder
                   : t.checkoutBtn}
               </Text>
+              <Ionicons name="arrow-forward" size={17} color={colors.btnText} />
             </Pressable>
           </View>
         </>
@@ -271,60 +302,152 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 4,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  headerTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
-  clearText: { fontSize: 12, fontWeight: '900', textDecorationLine: 'underline' },
-  centerBox: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  emptyTitle: { fontSize: 20, fontWeight: '900', marginTop: 16 },
-  emptySub: { fontSize: 14, textAlign: 'center', marginTop: 6, marginBottom: 24 },
-  confirmCard: { width: '100%', borderWidth: 4, padding: 28, alignItems: 'center' },
-  confirmTitle: { fontSize: 22, fontWeight: '900', marginTop: 12, textAlign: 'center' },
-  confirmSub: { fontSize: 14, textAlign: 'center', marginVertical: 14 },
-  primaryBtn: { paddingHorizontal: 24, paddingVertical: 16 },
-  primaryBtnText: { fontWeight: '900', letterSpacing: 1.5, fontSize: 13 },
-  secondaryBtn: { borderWidth: 3, paddingHorizontal: 24, paddingVertical: 14 },
-  secondaryBtnText: { fontWeight: '900', letterSpacing: 1.5, fontSize: 13 },
-  list: { padding: 16, paddingBottom: 24 },
-  itemCard: { flexDirection: 'row', borderWidth: 3, marginBottom: 14 },
-  itemImage: { width: 100, height: 115, resizeMode: 'contain' },
-  itemInfo: { flex: 1, padding: 12, justifyContent: 'space-between' },
-  itemTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  itemName: { fontSize: 15, fontWeight: '900', flex: 1 },
-  itemSize: { fontSize: 12, fontWeight: '700', marginTop: 2 },
-  itemPrice: { fontSize: 15, fontWeight: '900', marginTop: 4 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  qtyBtn: {
-    width: 30,
-    height: 30,
-    borderWidth: 2,
+  headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerTitle: { fontSize: 20, fontWeight: '800', letterSpacing: 0.4 },
+  countPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  countPillText: { fontSize: 12, fontWeight: '700' },
+  clearPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  clearText: { fontSize: 11, fontWeight: '700' },
+
+  centerBox: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 28 },
+  emptyIconCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  qtyBtnText: { fontSize: 16, fontWeight: '900' },
-  qtyValue: { marginHorizontal: 14, fontSize: 15, fontWeight: '900' },
-  footer: { padding: 16, borderTopWidth: 4 },
-  errorBox: { borderWidth: 2, padding: 10, marginBottom: 10 },
-  errorText: { fontSize: 12, fontWeight: '800' },
-  shippingLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 6 },
-  shippingInput: {
-    borderWidth: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  totalLabel: { fontSize: 14, fontWeight: '900', letterSpacing: 1 },
-  totalAmount: { fontSize: 22, fontWeight: '900' },
-  checkoutBtn: {
-    padding: 18,
+  emptyTitle: { fontSize: 18, fontWeight: '800', marginTop: 16 },
+  emptySub: { fontSize: 13, textAlign: 'center', marginTop: 8, marginBottom: 24, lineHeight: 19 },
+
+  confirmCard: {
+    width: '100%',
+    maxWidth: 400,
+    borderWidth: 1,
+    borderRadius: 26,
+    padding: 28,
     alignItems: 'center',
-    borderBottomWidth: 5,
-    borderRightWidth: 5,
-    borderColor: '#555',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
   },
-  checkoutBtnText: { fontSize: 15, fontWeight: '900', letterSpacing: 2 },
+  successCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  confirmTitle: { fontSize: 20, fontWeight: '800', marginTop: 16, textAlign: 'center' },
+  confirmSub: { fontSize: 13, textAlign: 'center', marginVertical: 12, lineHeight: 19 },
+  primaryBtn: { paddingHorizontal: 26, paddingVertical: 15, borderRadius: 999 },
+  primaryBtnText: { fontWeight: '800', letterSpacing: 0.8, fontSize: 12 },
+  secondaryBtn: { borderWidth: 1, paddingHorizontal: 26, paddingVertical: 14, borderRadius: 999 },
+  secondaryBtnText: { fontWeight: '700', letterSpacing: 0.6, fontSize: 12 },
+
+  list: { padding: 16, paddingBottom: 24 },
+  itemCard: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 10,
+    marginBottom: 12,
+    gap: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  itemImage: { width: 92, height: 104, borderRadius: 14, resizeMode: 'contain' },
+  itemInfo: { flex: 1, justifyContent: 'space-between', paddingVertical: 2 },
+  itemTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  itemName: { fontSize: 14, fontWeight: '700', flex: 1 },
+  trashBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  sizeTag: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
+  itemSize: { fontSize: 11, fontWeight: '700' },
+  stockHint: { fontSize: 11, fontWeight: '500' },
+  bottomItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  itemPrice: { fontSize: 14, fontWeight: '800' },
+  qtyPillContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 4,
+    height: 32,
+  },
+  qtyBtn: {
+    width: 26,
+    height: 26,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  qtyValue: { marginHorizontal: 8, fontSize: 13, fontWeight: '800' },
+
+  footer: {
+    padding: 18,
+    borderTopWidth: 1,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 11,
+    marginBottom: 12,
+  },
+  errorText: { fontSize: 12, fontWeight: '600', flex: 1 },
+  shippingLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6 },
+  shippingInput: {
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  totalLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8 },
+  totalAmount: { fontSize: 20, fontWeight: '800' },
+  checkoutBtn: {
+    paddingVertical: 16,
+    borderRadius: 999,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  checkoutBtnText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
 });

@@ -35,6 +35,7 @@ export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const galleryWidth = width - 32;
   const galleryRef = useRef<ScrollView>(null);
 
   const { items, addToCart, totalItems } = useCart();
@@ -51,7 +52,8 @@ export default function ProductDetailScreen() {
   const [guiaVisible, setGuiaVisible] = useState(false);
 
   const cargarProducto = useCallback(() => {
-    api.get(`/productos/${id}/`)
+    api
+      .get(`/productos/${id}/`)
       .then((response) => {
         setProducto(response.data);
         setImagenActiva(0);
@@ -78,7 +80,7 @@ export default function ProductDetailScreen() {
 
   const handleScrollGaleria = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetX = e.nativeEvent.contentOffset.x;
-    const indice = Math.round(offsetX / width);
+    const indice = Math.round(offsetX / galleryWidth);
     if (indice !== imagenActiva && indice >= 0) {
       setImagenActiva(indice);
     }
@@ -86,7 +88,7 @@ export default function ProductDetailScreen() {
 
   const irAImagen = (indice: number) => {
     setImagenActiva(indice);
-    galleryRef.current?.scrollTo({ x: indice * width, animated: true });
+    galleryRef.current?.scrollTo({ x: indice * galleryWidth, animated: true });
   };
 
   const handleToggleFavorito = async () => {
@@ -130,7 +132,7 @@ export default function ProductDetailScreen() {
   const botonDeshabilitado = variantes.length === 0 || agotado || limiteAlcanzado;
   const esFav = isFavorito(producto.id);
 
-  const handleAgregarAlCarrito = () => {
+  const handleAgregarAlCarrito = (irAlCarrito = false) => {
     if (botonDeshabilitado) return;
 
     addToCart({
@@ -142,12 +144,18 @@ export default function ProductDetailScreen() {
       stockMax: stockDisponible,
     });
 
+    if (irAlCarrito) {
+      router.push('/(tabs)/carrito' as any);
+      return;
+    }
+
     setAgregado(true);
     setTimeout(() => setAgregado(false), 1400);
   };
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.bg }]}>
+      {/* Top Bar Minimalista */}
       <View
         style={[
           styles.header,
@@ -156,16 +164,23 @@ export default function ProductDetailScreen() {
       >
         <Pressable
           onPress={() => router.back()}
-          style={[styles.backBtn, { backgroundColor: colors.btnBg }]}
+          style={[
+            styles.backBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
         >
-          <Text style={[styles.backBtnText, { color: colors.btnText }]}>{t.backBtn}</Text>
+          <Ionicons name="chevron-back" size={18} color={colors.text} />
+          <Text style={[styles.backBtnText, { color: colors.text }]}>{t.backBtn}</Text>
         </Pressable>
 
         <Pressable
           onPress={() => router.push('/(tabs)/carrito' as any)}
-          style={[styles.cartBtn, { borderColor: colors.border }]}
+          style={[
+            styles.cartBtn,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
         >
-          <Ionicons name="cart-outline" size={22} color={colors.text} />
+          <Ionicons name="bag-outline" size={20} color={colors.text} />
           {totalItems > 0 && (
             <View style={[styles.badge, { backgroundColor: colors.btnBg }]}>
               <Text style={[styles.badgeText, { color: colors.btnText }]}>{totalItems}</Text>
@@ -183,10 +198,11 @@ export default function ProductDetailScreen() {
         </Pressable>
       )}
 
+      {/* Tarjeta de Galería Redondeada */}
       <View
         style={[
           styles.imageContainer,
-          { borderBottomColor: colors.border, backgroundColor: colors.surface },
+          { borderColor: colors.border, backgroundColor: colors.card },
         ]}
       >
         {imagenes.length > 0 ? (
@@ -199,13 +215,16 @@ export default function ProductDetailScreen() {
             scrollEventThrottle={16}
           >
             {imagenes.map((img) => (
-              <View key={img.id} style={{ width, height: 400 }}>
+              <View
+                key={img.id}
+                style={{ width: galleryWidth, height: 370, backgroundColor: colors.surface }}
+              >
                 <Image source={{ uri: img.imagen }} style={styles.image} />
               </View>
             ))}
           </ScrollView>
         ) : (
-          <View style={[styles.emptyImgBox, { width }]}>
+          <View style={[styles.emptyImgBox, { width: galleryWidth, backgroundColor: colors.surface }]}>
             <Ionicons name="shirt-outline" size={64} color={colors.subtext} />
           </View>
         )}
@@ -219,7 +238,7 @@ export default function ProductDetailScreen() {
         >
           <Ionicons
             name={esFav ? 'heart' : 'heart-outline'}
-            size={22}
+            size={20}
             color={colors.text}
           />
         </Pressable>
@@ -242,9 +261,8 @@ export default function ProductDetailScreen() {
                     style={[
                       styles.dotBar,
                       {
-                        borderColor: colors.border,
-                        backgroundColor: activo ? colors.btnBg : colors.card,
-                        width: activo ? 28 : 14,
+                        backgroundColor: activo ? colors.btnBg : colors.border,
+                        width: activo ? 24 : 8,
                       },
                     ]}
                   />
@@ -255,14 +273,20 @@ export default function ProductDetailScreen() {
         )}
       </View>
 
+      {/* Información y Compra */}
       <View style={styles.infoBox}>
-        <Text style={[styles.title, { color: colors.text }]}>{producto.nombre.toUpperCase()}</Text>
+        {producto.categoria?.nombre && (
+          <Text style={[styles.categoryEyebrow, { color: colors.subtext }]}>
+            {producto.categoria.nombre.toUpperCase()}
+          </Text>
+        )}
+        <Text style={[styles.title, { color: colors.text }]}>{producto.nombre}</Text>
         <Text style={[styles.price, { color: colors.text }]}>${producto.precio} MXN</Text>
 
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <View style={styles.sizeHeaderRow}>
-          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>
+          <Text style={[styles.sectionTitle, { color: colors.subtext, marginBottom: 0 }]}>
             {t.selectSize}
           </Text>
           {variantes.length > 0 && (
@@ -271,14 +295,14 @@ export default function ProductDetailScreen() {
                 styles.stockPill,
                 {
                   borderColor: colors.border,
-                  backgroundColor: agotado ? colors.surface : colors.btnBg,
+                  backgroundColor: agotado ? colors.surface : colors.card,
                 },
               ]}
             >
               <Text
                 style={[
                   styles.stockPillText,
-                  { color: agotado ? colors.subtext : colors.btnText },
+                  { color: agotado ? colors.subtext : colors.text },
                 ]}
               >
                 {agotado ? t.soldOut : `${stockDisponible} ${t.availableStock}`}
@@ -303,9 +327,9 @@ export default function ProductDetailScreen() {
                   style={[
                     styles.sizeBox,
                     {
-                      borderColor: colors.border,
+                      borderColor: activa ? colors.btnBg : colors.border,
                       backgroundColor: activa ? colors.btnBg : colors.card,
-                      opacity: sinStock && !activa ? 0.45 : 1,
+                      opacity: sinStock && !activa ? 0.4 : 1,
                     },
                   ]}
                 >
@@ -328,66 +352,102 @@ export default function ProductDetailScreen() {
 
         <Pressable
           onPress={() => setGuiaVisible(true)}
-          style={[styles.sizeGuideTrigger, { borderColor: colors.border }]}
+          style={[
+            styles.sizeGuideTrigger,
+            { borderColor: colors.border, backgroundColor: colors.card },
+          ]}
         >
-          <Ionicons name="resize-outline" size={16} color={colors.text} />
+          <Ionicons name="resize-outline" size={15} color={colors.text} />
           <Text style={[styles.sizeGuideTriggerText, { color: colors.text }]}>
             {t.sizeGuideBtn}
           </Text>
         </Pressable>
 
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>{t.detailsLabel}</Text>
-        <Text style={[styles.desc, { color: colors.text }]}>{producto.descripcion}</Text>
+        {producto.descripcion ? (
+          <View
+            style={[
+              styles.descCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: colors.subtext }]}>{t.detailsLabel}</Text>
+            <Text style={[styles.desc, { color: colors.text }]}>{producto.descripcion}</Text>
+          </View>
+        ) : null}
 
-        <Pressable
-          onPress={handleAgregarAlCarrito}
-          disabled={botonDeshabilitado}
-          style={[
-            styles.buyButton,
-            { backgroundColor: colors.btnBg },
-            botonDeshabilitado && { opacity: 0.4 },
-          ]}
-        >
-          <Text style={[styles.buyButtonText, { color: colors.btnText }]}>
-            {agotado
-              ? t.soldOut
-              : limiteAlcanzado
-              ? t.maxInCart
-              : agregado
-              ? t.addedToCart
-              : t.addToCart}
-          </Text>
-        </Pressable>
+        {/* Botones de Acción Redondeados */}
+        <View style={styles.actionsColumn}>
+          <Pressable
+            onPress={() => handleAgregarAlCarrito(false)}
+            disabled={botonDeshabilitado}
+            style={[
+              styles.buyButton,
+              { backgroundColor: colors.btnBg },
+              botonDeshabilitado && { opacity: 0.4 },
+            ]}
+          >
+            <Ionicons
+              name={agregado ? 'checkmark-circle' : 'bag-add-outline'}
+              size={19}
+              color={colors.btnText}
+            />
+            <Text style={[styles.buyButtonText, { color: colors.btnText }]}>
+              {agotado
+                ? t.soldOut
+                : limiteAlcanzado
+                ? t.maxInCart
+                : agregado
+                ? t.addedToCart
+                : t.addToCart}
+            </Text>
+          </Pressable>
+
+          {!botonDeshabilitado && (
+            <Pressable
+              onPress={() => handleAgregarAlCarrito(true)}
+              style={[
+                styles.buyNowSecondaryBtn,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.buyNowSecondaryText, { color: colors.text }]}>
+                Comprar ahora
+              </Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
+      {/* Modal Guía de Medidas Redondeado */}
       <Modal
         visible={guiaVisible}
         transparent
         animationType="fade"
         onRequestClose={() => setGuiaVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <View
+        <Pressable style={styles.modalBackdrop} onPress={() => setGuiaVisible(false)}>
+          <Pressable
             style={[
               styles.modalCard,
               { borderColor: colors.border, backgroundColor: colors.card },
             ]}
+            onPress={(e) => e.stopPropagation()}
           >
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>{t.sizeGuideTitle}</Text>
-              <Pressable onPress={() => setGuiaVisible(false)}>
-                <Ionicons name="close-sharp" size={24} color={colors.text} />
+              <Pressable onPress={() => setGuiaVisible(false)} style={styles.modalCloseIcon}>
+                <Ionicons name="close" size={22} color={colors.text} />
               </Pressable>
             </View>
 
             <Text style={[styles.modalSub, { color: colors.subtext }]}>{t.sizeGuideSubtitle}</Text>
 
             <View style={[styles.tableBox, { borderColor: colors.border }]}>
-              <View style={[styles.tableRowHeader, { backgroundColor: colors.btnBg }]}>
-                <Text style={[styles.tableHeadCell, { color: colors.btnText }]}>{t.colSize}</Text>
-                <Text style={[styles.tableHeadCell, { color: colors.btnText }]}>{t.colChest}</Text>
-                <Text style={[styles.tableHeadCell, { color: colors.btnText }]}>{t.colLength}</Text>
-                <Text style={[styles.tableHeadCell, { color: colors.btnText }]}>{t.colShoulder}</Text>
+              <View style={[styles.tableRowHeader, { backgroundColor: colors.surface }]}>
+                <Text style={[styles.tableHeadCell, { color: colors.text }]}>{t.colSize}</Text>
+                <Text style={[styles.tableHeadCell, { color: colors.text }]}>{t.colChest}</Text>
+                <Text style={[styles.tableHeadCell, { color: colors.text }]}>{t.colLength}</Text>
+                <Text style={[styles.tableHeadCell, { color: colors.text }]}>{t.colShoulder}</Text>
               </View>
 
               {[
@@ -401,9 +461,9 @@ export default function ProductDetailScreen() {
                   style={[styles.tableRow, { borderTopColor: colors.border }]}
                 >
                   <Text style={[styles.tableCellBold, { color: colors.text }]}>{fila.talla}</Text>
-                  <Text style={[styles.tableCell, { color: colors.text }]}>{fila.pecho}</Text>
-                  <Text style={[styles.tableCell, { color: colors.text }]}>{fila.largo}</Text>
-                  <Text style={[styles.tableCell, { color: colors.text }]}>{fila.hombro}</Text>
+                  <Text style={[styles.tableCell, { color: colors.subtext }]}>{fila.pecho}</Text>
+                  <Text style={[styles.tableCell, { color: colors.subtext }]}>{fila.largo}</Text>
+                  <Text style={[styles.tableCell, { color: colors.subtext }]}>{fila.hombro}</Text>
                 </View>
               ))}
             </View>
@@ -416,8 +476,8 @@ export default function ProductDetailScreen() {
                 {t.closeModalBtn}
               </Text>
             </Pressable>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </ScrollView>
   );
@@ -426,60 +486,98 @@ export default function ProductDetailScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  errorText: { fontWeight: '900', fontSize: 20 },
+  errorText: { fontWeight: '800', fontSize: 18 },
 
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 15,
-    paddingTop: 40,
-    borderBottomWidth: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    paddingTop: 42,
+    borderBottomWidth: 1,
   },
-  backBtn: { paddingHorizontal: 15, paddingVertical: 10 },
-  backBtnText: { fontWeight: '900', letterSpacing: 1 },
-  cartBtn: { position: 'relative', padding: 8, borderWidth: 2 },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  backBtnText: { fontWeight: '700', fontSize: 12, letterSpacing: 0.4 },
+  cartBtn: {
+    position: 'relative',
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   badge: {
     position: 'absolute',
-    top: -8,
-    right: -8,
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
+    top: -4,
+    right: -4,
+    borderRadius: 999,
+    minWidth: 18,
+    height: 18,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
   },
-  badgeText: { fontSize: 11, fontWeight: '900' },
+  badgeText: { fontSize: 10, fontWeight: '800' },
 
-  toastBox: { paddingVertical: 10, paddingHorizontal: 16 },
-  toastText: { fontSize: 11, fontWeight: '900', letterSpacing: 1, textAlign: 'center' },
+  toastBox: {
+    marginHorizontal: 16,
+    marginTop: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  toastText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textAlign: 'center' },
 
-  imageContainer: { borderBottomWidth: 4, position: 'relative' },
+  imageContainer: {
+    marginHorizontal: 16,
+    marginTop: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
+  },
   image: { width: '100%', height: '100%', resizeMode: 'contain' },
-  emptyImgBox: { height: 400, justifyContent: 'center', alignItems: 'center' },
+  emptyImgBox: { height: 370, justifyContent: 'center', alignItems: 'center' },
 
   favFloatingBtn: {
     position: 'absolute',
-    top: 14,
-    right: 14,
-    width: 42,
-    height: 42,
-    borderWidth: 3,
+    top: 12,
+    right: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   pageCounter: {
     position: 'absolute',
-    bottom: 14,
-    left: 14,
+    bottom: 12,
+    left: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,
+    borderRadius: 999,
   },
   pageCounterText: {
     fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   dotsRow: {
     position: 'absolute',
@@ -487,17 +585,23 @@ const styles = StyleSheet.create({
     right: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
   dotBar: {
-    height: 8,
-    borderWidth: 1.5,
+    height: 7,
+    borderRadius: 999,
   },
 
-  infoBox: { padding: 20, paddingBottom: 40 },
-  title: { fontSize: 32, fontWeight: '900', letterSpacing: -1 },
-  price: { fontSize: 22, fontWeight: '900', marginTop: 5 },
-  divider: { height: 4, marginVertical: 20 },
+  infoBox: { padding: 18, paddingBottom: 44 },
+  categoryEyebrow: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
+  price: { fontSize: 20, fontWeight: '800', marginTop: 4 },
+  divider: { height: 1, marginVertical: 18 },
 
   sizeHeaderRow: {
     flexDirection: 'row',
@@ -506,71 +610,91 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   stockPill: {
-    borderWidth: 2,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   stockPillText: {
     fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   noSizesText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
     marginBottom: 16,
   },
-  sectionTitle: { fontSize: 14, fontWeight: '900', marginBottom: 10, letterSpacing: 1 },
-  sizesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
+  sectionTitle: { fontSize: 11, fontWeight: '700', marginBottom: 8, letterSpacing: 0.8 },
+  sizesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 },
   sizeBox: {
-    width: 52,
-    height: 52,
-    borderWidth: 3,
+    minWidth: 56,
+    height: 48,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  sizeText: { fontSize: 16, fontWeight: '900' },
+  sizeText: { fontSize: 15, fontWeight: '800' },
 
   sizeGuideTrigger: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderWidth: 2,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    marginBottom: 22,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginBottom: 20,
   },
   sizeGuideTriggerText: {
     fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
 
-  desc: { fontSize: 15, lineHeight: 22, fontWeight: '500' },
-  buyButton: {
-    padding: 20,
-    marginTop: 32,
-    alignItems: 'center',
-    borderBottomWidth: 6,
-    borderRightWidth: 6,
-    borderColor: '#555',
+  descCard: {
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 16,
   },
-  buyButtonText: { fontSize: 15, fontWeight: '900', letterSpacing: 2 },
+  desc: { fontSize: 14, lineHeight: 21, fontWeight: '500' },
+
+  actionsColumn: {
+    marginTop: 24,
+    gap: 10,
+  },
+  buyButton: {
+    paddingVertical: 16,
+    borderRadius: 999,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  buyButtonText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.8 },
+  buyNowSecondaryBtn: {
+    paddingVertical: 15,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  buyNowSecondaryText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.4 },
 
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalCard: {
     width: '100%',
-    maxWidth: 420,
-    borderWidth: 4,
-    borderBottomWidth: 8,
-    borderRightWidth: 8,
+    maxWidth: 400,
+    borderWidth: 1,
+    borderRadius: 26,
     padding: 20,
   },
   modalHeader: {
@@ -580,17 +704,20 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: -0.3,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
+  modalCloseIcon: { padding: 4 },
   modalSub: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
     marginTop: 6,
     marginBottom: 16,
   },
   tableBox: {
-    borderWidth: 3,
+    borderWidth: 1,
+    borderRadius: 16,
+    overflow: 'hidden',
     marginBottom: 18,
   },
   tableRowHeader: {
@@ -601,33 +728,34 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   tableRow: {
     flexDirection: 'row',
-    borderTopWidth: 2,
+    borderTopWidth: 1,
     paddingVertical: 10,
   },
   tableCellBold: {
     flex: 1,
     textAlign: 'center',
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   tableCell: {
     flex: 1,
     textAlign: 'center',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   modalCloseBtn: {
     paddingVertical: 14,
+    borderRadius: 999,
     alignItems: 'center',
   },
   modalCloseBtnText: {
     fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
 });

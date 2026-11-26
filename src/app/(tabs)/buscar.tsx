@@ -8,12 +8,17 @@ import {
   Pressable,
   ScrollView,
   RefreshControl,
+  Modal,
+  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
+import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { useFavorites } from '../../context/FavoritesContext';
 import { usePreferences } from '../../context/PreferencesContext';
 import { ProductGridSkeleton } from '../../components/SkeletonLoader';
 import { ConnectionError } from '../../components/ConnectionError';
@@ -23,18 +28,28 @@ interface Categoria {
   nombre: string;
 }
 
+interface Variante {
+  id?: number;
+  talla: string;
+  stock: number;
+}
+
 interface Producto {
   id: number;
   nombre: string;
   precio: string;
   talla?: string;
   imagenes: { id: number; imagen: string }[];
+  variantes?: Variante[];
 }
 
 export default function BuscarScreen() {
   const { width } = useWindowDimensions();
-  const cardWidth = (width - 48) / 2;
+  const cardWidth = (width - 44) / 2;
   const router = useRouter();
+  const { addToCart, items } = useCart();
+  const { isAuthenticated } = useAuth();
+  const { isFavorito, toggleFavorito } = useFavorites();
   const { colors, t } = usePreferences();
 
   const [busqueda, setBusqueda] = useState('');
@@ -51,8 +66,20 @@ export default function BuscarScreen() {
   const [nextPageUrl, setNextPageUrl] = useState<string | null>(null);
   const [cargandoMas, setCargandoMas] = useState(false);
 
+  // Modal de compra rápida
+  const [productoModal, setProductoModal] = useState<Producto | null>(null);
+  const [cargandoDetalleModal, setCargandoDetalleModal] = useState(false);
+  const [tallaSeleccionadaModal, setTallaSeleccionadaModal] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ texto: string; esRutaCuenta?: boolean } | null>(null);
+
+  const mostrarToast = (texto: string, esRutaCuenta = false) => {
+    setAviso({ texto, esRutaCuenta });
+    setTimeout(() => setAviso(null), 2500);
+  };
+
   const cargarCategorias = useCallback(() => {
-    api.get('/categorias/')
+    api
+      .get('/categorias/')
       .then((res) => {
         const lista = res.data.results ? res.data.results : res.data;
         setCategorias(lista);
@@ -78,7 +105,8 @@ export default function BuscarScreen() {
       if (categoriaId !== null) params.categoria = categoriaId;
       if (talla !== 'TODAS') params.talla = talla;
 
-      api.get('/productos/', { params })
+      api
+        .get('/productos/', { params })
         .then((res) => {
           const lista = res.data.results ? res.data.results : res.data;
           setResultados(lista);
@@ -107,7 +135,8 @@ export default function BuscarScreen() {
   const cargarMasResultados = () => {
     if (!nextPageUrl || cargandoMas) return;
     setCargandoMas(true);
-    api.get(nextPageUrl)
+    api
+      .get(nextPageUrl)
       .then((res) => {
         const nuevos = res.data.results ? res.data.results : res.data;
         setResultados((prev) => {
@@ -118,6 +147,75 @@ export default function BuscarScreen() {
       })
       .catch((err) => console.error('Error al cargar más resultados:', err))
       .finally(() => setCargandoMas(false));
+  };
+
+  const handleToggleFavorito = async (e: any, productoId: number) => {
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      mostrarToast(t.loginForFavorites, true);
+      return;
+    }
+    try {
+      await toggleFavorito(productoId);
+    } catch (error) {
+      console.error('Error al cambiar favorito:', error);
+    }
+  };
+
+  const abrirCompraRapida = async (e: any, item: Producto) => {
+    e.stopPropagation();
+    setProductoModal(item);
+    setTallaSeleccionadaModal(null);
+
+    if (item.variantes && item.variantes.length > 0) {
+      const primeraDisponible = item.variantes.find((v) => v.stock > 0);
+      if (primeraDisponible) setTallaSeleccionadaModal(primeraDisponible.talla);
+      return;
+    }
+
+    setCargandoDetalleModal(true);
+    try {
+      const res = await api.get(`/productos/${item.id}/`);
+      const detalle: Producto = res.data;
+      setProductoModal(detalle);
+      const primeraDisponible = detalle.variantes?.find((v) => v.stock > 0);
+      if (primeraDisponible) setTallaSeleccionadaModal(primeraDisponible.talla);
+    } catch (error) {
+      console.error('Error al obtener tallas:', error);
+    } finally {
+      setCargandoDetalleModal(false);
+    }
+  };
+
+  const confirmarCompraRapida = (irAlCarrito: boolean) => {
+    if (!productoModal || !tallaSeleccionadaModal) return;
+    const variante = productoModal.variantes?.find((v) => v.talla === tallaSeleccionadaModal);
+    if (!variante || variante.stock <= 0) return;
+
+    const yaEnCarrito = items.find(
+      (i) => i.id === productoModal.id && i.talla === tallaSeleccionadaModal
+    );
+    if (yaEnCarrito && yaEnCarrito.cantidad >= variante.stock) {
+      mostrarToast(t.maxInCart);
+      return;
+    }
+
+    addToCart({
+      id: productoModal.id,
+      nombre: productoModal.nombre,
+      precio: parseFloat(productoModal.precio),
+      talla: tallaSeleccionadaModal,
+      imagen: productoModal.imagenes?.[0]?.imagen,
+      stockMax: variante.stock,
+    });
+
+    setProductoModal(null);
+
+    if (irAlCarrito) {
+      router.push('/(tabs)/carrito' as any);
+    } else {
+      mostrarToast(`${t.addedToCart} · ${tallaSeleccionadaModal}`);
+    }
   };
 
   const limpiarFiltros = () => {
@@ -139,11 +237,26 @@ export default function BuscarScreen() {
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <Text style={[styles.headerTitle, { color: colors.text }]}>{t.exploreTitle}</Text>
         {hayFiltrosActivos && (
-          <Pressable onPress={limpiarFiltros}>
+          <Pressable
+            onPress={limpiarFiltros}
+            style={[
+              styles.resetPill,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
             <Text style={[styles.resetText, { color: colors.text }]}>{t.clear}</Text>
           </Pressable>
         )}
       </View>
+
+      {aviso && (
+        <Pressable
+          style={[styles.toastBox, { backgroundColor: colors.btnBg }]}
+          onPress={() => aviso.esRutaCuenta && router.push('/(tabs)/cuenta' as any)}
+        >
+          <Text style={[styles.toastText, { color: colors.btnText }]}>{aviso.texto}</Text>
+        </Pressable>
+      )}
 
       <View
         style={[
@@ -152,8 +265,13 @@ export default function BuscarScreen() {
         ]}
       >
         <View style={styles.searchRow}>
-          <View style={[styles.searchBox, { borderColor: colors.border }]}>
-            <Ionicons name="search-sharp" size={20} color={colors.text} />
+          <View
+            style={[
+              styles.searchBox,
+              { borderColor: colors.border, backgroundColor: colors.card },
+            ]}
+          >
+            <Ionicons name="search-outline" size={18} color={colors.subtext} />
             <TextInput
               style={[styles.searchInput, { color: colors.text }]}
               placeholder={t.searchPlaceholder}
@@ -164,7 +282,7 @@ export default function BuscarScreen() {
             />
             {busqueda.length > 0 && (
               <Pressable onPress={() => setBusqueda('')}>
-                <Ionicons name="close-sharp" size={20} color={colors.text} />
+                <Ionicons name="close-circle" size={18} color={colors.subtext} />
               </Pressable>
             )}
           </View>
@@ -174,19 +292,28 @@ export default function BuscarScreen() {
             style={[
               styles.filterToggleBtn,
               {
-                borderColor: colors.border,
-                backgroundColor: mostrarFiltros ? colors.btnBg : colors.card,
+                borderColor:
+                  mostrarFiltros || filtrosActivosCount > 0 ? colors.btnBg : colors.border,
+                backgroundColor:
+                  mostrarFiltros || filtrosActivosCount > 0 ? colors.btnBg : colors.card,
               },
             ]}
           >
             <Ionicons
-              name="options-sharp"
-              size={22}
-              color={mostrarFiltros ? colors.btnText : colors.text}
+              name="options-outline"
+              size={20}
+              color={
+                mostrarFiltros || filtrosActivosCount > 0 ? colors.btnText : colors.text
+              }
             />
             {!mostrarFiltros && filtrosActivosCount > 0 && (
-              <View style={[styles.filterBadge, { backgroundColor: colors.btnBg }]}>
-                <Text style={[styles.filterBadgeText, { color: colors.btnText }]}>
+              <View
+                style={[
+                  styles.filterBadge,
+                  { backgroundColor: colors.card, borderColor: colors.btnBg },
+                ]}
+              >
+                <Text style={[styles.filterBadgeText, { color: colors.text }]}>
                   {filtrosActivosCount}
                 </Text>
               </View>
@@ -195,17 +322,24 @@ export default function BuscarScreen() {
         </View>
 
         {mostrarFiltros && (
-          <View style={styles.filtersDrawer}>
+          <View
+            style={[
+              styles.filtersDrawer,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             {categorias.length > 0 && (
               <View style={styles.filterGroup}>
-                <Text style={[styles.filterLabel, { color: colors.text }]}>{t.categoryLabel}</Text>
+                <Text style={[styles.filterLabel, { color: colors.subtext }]}>
+                  {t.categoryLabel}
+                </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <Pressable
                     style={[
                       styles.chip,
                       {
-                        borderColor: colors.border,
-                        backgroundColor: categoriaId === null ? colors.btnBg : colors.card,
+                        borderColor: categoriaId === null ? colors.btnBg : colors.border,
+                        backgroundColor: categoriaId === null ? colors.btnBg : colors.surface,
                       },
                     ]}
                     onPress={() => setCategoriaId(null)}
@@ -228,8 +362,8 @@ export default function BuscarScreen() {
                         style={[
                           styles.chip,
                           {
-                            borderColor: colors.border,
-                            backgroundColor: activa ? colors.btnBg : colors.card,
+                            borderColor: activa ? colors.btnBg : colors.border,
+                            backgroundColor: activa ? colors.btnBg : colors.surface,
                           },
                         ]}
                         onPress={() => setCategoriaId(cat.id)}
@@ -240,7 +374,7 @@ export default function BuscarScreen() {
                             { color: activa ? colors.btnText : colors.text },
                           ]}
                         >
-                          {cat.nombre.toUpperCase()}
+                          {cat.nombre}
                         </Text>
                       </Pressable>
                     );
@@ -250,7 +384,7 @@ export default function BuscarScreen() {
             )}
 
             <View style={styles.filterGroup}>
-              <Text style={[styles.filterLabel, { color: colors.text }]}>{t.sizeLabel}</Text>
+              <Text style={[styles.filterLabel, { color: colors.subtext }]}>{t.sizeLabel}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {['TODAS', 'S', 'M', 'L', 'XL', 'U'].map((sz) => {
                   const activa = talla === sz;
@@ -260,8 +394,8 @@ export default function BuscarScreen() {
                       style={[
                         styles.chip,
                         {
-                          borderColor: colors.border,
-                          backgroundColor: activa ? colors.btnBg : colors.card,
+                          borderColor: activa ? colors.btnBg : colors.border,
+                          backgroundColor: activa ? colors.btnBg : colors.surface,
                         },
                       ]}
                       onPress={() => setTalla(sz)}
@@ -281,7 +415,7 @@ export default function BuscarScreen() {
             </View>
 
             <View style={styles.filterGroup}>
-              <Text style={[styles.filterLabel, { color: colors.text }]}>{t.sortLabel}</Text>
+              <Text style={[styles.filterLabel, { color: colors.subtext }]}>{t.sortLabel}</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 {[
                   { label: t.sortRecent, val: '-id' },
@@ -295,8 +429,8 @@ export default function BuscarScreen() {
                       style={[
                         styles.chip,
                         {
-                          borderColor: colors.border,
-                          backgroundColor: activo ? colors.btnBg : colors.card,
+                          borderColor: activo ? colors.btnBg : colors.border,
+                          backgroundColor: activo ? colors.btnBg : colors.surface,
                         },
                       ]}
                       onPress={() => setOrden(opt.val)}
@@ -343,13 +477,19 @@ export default function BuscarScreen() {
             />
           }
           ListHeaderComponent={
-            <Text style={[styles.resultsCount, { color: colors.subtext }]}>
-              {t.resultsFound} {resultados.length}
-            </Text>
+            <View style={styles.resultsHeaderRow}>
+              <View style={[styles.countPill, { backgroundColor: colors.surface }]}>
+                <Text style={[styles.resultsCount, { color: colors.subtext }]}>
+                  {resultados.length} {t.resultsFound}
+                </Text>
+              </View>
+            </View>
           }
           ListEmptyComponent={
             <View style={styles.emptyBox}>
-              <Ionicons name="alert-circle-outline" size={48} color={colors.text} />
+              <View style={[styles.emptyIconCircle, { backgroundColor: colors.surface }]}>
+                <Ionicons name="search-outline" size={34} color={colors.subtext} />
+              </View>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>{t.noMatches}</Text>
               <Text style={[styles.emptySub, { color: colors.subtext }]}>{t.noMatchesSub}</Text>
             </View>
@@ -379,27 +519,183 @@ export default function BuscarScreen() {
               ]}
               onPress={() => router.push(`/producto/${item.id}` as any)}
             >
-              <View
-                style={[
-                  styles.imageContainer,
-                  { backgroundColor: colors.surface, borderBottomColor: colors.border },
-                ]}
-              >
+              <View style={[styles.imageContainer, { backgroundColor: colors.surface }]}>
                 {item.imagenes && item.imagenes.length > 0 && (
                   <Image source={{ uri: item.imagenes[0].imagen }} style={styles.image} />
                 )}
+
+                <Pressable
+                  style={[
+                    styles.heartButton,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                  onPress={(e) => handleToggleFavorito(e, item.id)}
+                >
+                  <Ionicons
+                    name={isFavorito(item.id) ? 'heart' : 'heart-outline'}
+                    size={16}
+                    color={colors.text}
+                  />
+                </Pressable>
+
+                <Pressable
+                  style={[styles.quickBagCircle, { backgroundColor: colors.btnBg }]}
+                  onPress={(e) => abrirCompraRapida(e, item)}
+                >
+                  <Ionicons name="bag-add-outline" size={16} color={colors.btnText} />
+                </Pressable>
               </View>
 
-              <Text style={[styles.productName, { color: colors.text }]} numberOfLines={1}>
-                {item.nombre.toUpperCase()}
-              </Text>
-              <Text style={[styles.productPrice, { color: colors.text }]}>
-                ${item.precio} MXN
-              </Text>
+              <View style={styles.cardInfo}>
+                <Text style={[styles.productName, { color: colors.text }]} numberOfLines={1}>
+                  {item.nombre}
+                </Text>
+                <Text style={[styles.productPrice, { color: colors.subtext }]}>
+                  ${item.precio} MXN
+                </Text>
+
+                <Pressable
+                  style={[
+                    styles.cardBuyBtn,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                  onPress={(e) => abrirCompraRapida(e, item)}
+                >
+                  <Ionicons name="add" size={15} color={colors.text} />
+                  <Text style={[styles.cardBuyBtnText, { color: colors.text }]}>Comprar</Text>
+                </Pressable>
+              </View>
             </Pressable>
           )}
         />
       )}
+
+      {/* Modal de Compra Rápida */}
+      <Modal
+        visible={productoModal !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setProductoModal(null)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setProductoModal(null)}>
+          <Pressable
+            style={[
+              styles.modalCard,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {productoModal && (
+              <>
+                <View style={styles.modalHeader}>
+                  <View style={styles.modalProductSummary}>
+                    {productoModal.imagenes?.[0]?.imagen && (
+                      <Image
+                        source={{ uri: productoModal.imagenes[0].imagen }}
+                        style={[styles.modalThumb, { backgroundColor: colors.surface }]}
+                      />
+                    )}
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.modalTitle, { color: colors.text }]} numberOfLines={2}>
+                        {productoModal.nombre}
+                      </Text>
+                      <Text style={[styles.modalPrice, { color: colors.subtext }]}>
+                        ${productoModal.precio} MXN
+                      </Text>
+                    </View>
+                  </View>
+                  <Pressable onPress={() => setProductoModal(null)} style={styles.modalCloseBtn}>
+                    <Ionicons name="close" size={22} color={colors.text} />
+                  </Pressable>
+                </View>
+
+                <Text style={[styles.modalSizeLabel, { color: colors.subtext }]}>
+                  {t.selectSize}
+                </Text>
+
+                {cargandoDetalleModal ? (
+                  <ActivityIndicator color={colors.text} style={{ marginVertical: 20 }} />
+                ) : (
+                  <View style={styles.modalSizesGrid}>
+                    {(productoModal.variantes || []).map((v) => {
+                      const sinStock = v.stock <= 0;
+                      const elegida = tallaSeleccionadaModal === v.talla;
+                      return (
+                        <Pressable
+                          key={v.talla}
+                          disabled={sinStock}
+                          onPress={() => setTallaSeleccionadaModal(v.talla)}
+                          style={[
+                            styles.modalSizePill,
+                            {
+                              backgroundColor: elegida ? colors.btnBg : colors.surface,
+                              borderColor: elegida ? colors.btnBg : colors.border,
+                              opacity: sinStock ? 0.35 : 1,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.modalSizeText,
+                              { color: elegida ? colors.btnText : colors.text },
+                            ]}
+                          >
+                            {v.talla}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.modalStockHint,
+                              { color: elegida ? colors.btnText : colors.subtext },
+                            ]}
+                          >
+                            {sinStock ? t.soldOut : `${v.stock} disp.`}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                )}
+
+                <View style={styles.modalActionsRow}>
+                  <Pressable
+                    disabled={!tallaSeleccionadaModal}
+                    onPress={() => confirmarCompraRapida(false)}
+                    style={[
+                      styles.modalSecondaryBtn,
+                      {
+                        borderColor: colors.border,
+                        backgroundColor: colors.surface,
+                        opacity: tallaSeleccionadaModal ? 1 : 0.4,
+                      },
+                    ]}
+                  >
+                    <Ionicons name="bag-add-outline" size={18} color={colors.text} />
+                    <Text style={[styles.modalSecondaryBtnText, { color: colors.text }]}>
+                      {t.addToCart}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    disabled={!tallaSeleccionadaModal}
+                    onPress={() => confirmarCompraRapida(true)}
+                    style={[
+                      styles.modalPrimaryBtn,
+                      {
+                        backgroundColor: colors.btnBg,
+                        opacity: tallaSeleccionadaModal ? 1 : 0.4,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.modalPrimaryBtnText, { color: colors.btnText }]}>
+                      Comprar ahora
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -410,13 +706,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 4,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  headerTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.5 },
-  resetText: { fontSize: 12, fontWeight: '900', textDecorationLine: 'underline' },
-  searchSection: { padding: 16, borderBottomWidth: 4 },
+  headerTitle: { fontSize: 20, fontWeight: '800', letterSpacing: 0.4 },
+  resetPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  resetText: { fontSize: 11, fontWeight: '700' },
+
+  toastBox: {
+    marginHorizontal: 16,
+    marginTop: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  toastText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textAlign: 'center' },
+
+  searchSection: { padding: 14, borderBottomWidth: 1 },
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -426,65 +739,193 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 3,
-    paddingHorizontal: 12,
-    height: 48,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    height: 44,
   },
-  searchInput: { flex: 1, marginLeft: 10, fontSize: 15, fontWeight: '700' },
+  searchInput: { flex: 1, marginLeft: 8, fontSize: 14, fontWeight: '500' },
   filterToggleBtn: {
-    width: 48,
-    height: 48,
-    borderWidth: 3,
+    width: 44,
+    height: 44,
+    borderWidth: 1,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
   },
   filterBadge: {
     position: 'absolute',
-    top: -6,
-    right: -6,
+    top: -4,
+    right: -4,
     minWidth: 18,
     height: 18,
+    borderRadius: 999,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
   },
   filterBadgeText: {
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   filtersDrawer: {
-    marginTop: 6,
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 12,
   },
-  filterGroup: { marginTop: 10 },
-  filterLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 6 },
-  chip: { borderWidth: 2, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8 },
-  chipText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
-  list: { padding: 16, paddingBottom: 40 },
+  filterGroup: { gap: 6 },
+  filterLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  chip: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginRight: 8,
+  },
+  chipText: { fontSize: 11, fontWeight: '700' },
+
+  list: { padding: 16, paddingBottom: 44 },
   row: { justifyContent: 'space-between' },
-  resultsCount: { fontSize: 11, fontWeight: '900', letterSpacing: 1, marginBottom: 12 },
-  emptyBox: { alignItems: 'center', marginTop: 48, paddingHorizontal: 20 },
-  emptyTitle: { fontSize: 18, fontWeight: '900', marginTop: 12 },
-  emptySub: { fontSize: 13, textAlign: 'center', marginTop: 6 },
-  card: { marginBottom: 18, borderWidth: 3 },
+  resultsHeaderRow: { flexDirection: 'row', marginBottom: 12 },
+  countPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
+  resultsCount: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+
+  emptyBox: { alignItems: 'center', marginTop: 48, paddingHorizontal: 24 },
+  emptyIconCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyTitle: { fontSize: 17, fontWeight: '800', marginTop: 14 },
+  emptySub: { fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 19 },
+
+  card: {
+    marginBottom: 14,
+    borderWidth: 1,
+    borderRadius: 20,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
   imageContainer: {
     width: '100%',
     height: 170,
-    borderBottomWidth: 3,
     position: 'relative',
   },
   image: { width: '100%', height: '100%', resizeMode: 'contain' },
-  productName: { fontSize: 13, fontWeight: '900', marginTop: 10, paddingHorizontal: 8 },
-  productPrice: { fontSize: 13, fontWeight: '800', marginTop: 4, paddingHorizontal: 8, marginBottom: 10 },
+  heartButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    borderWidth: 1,
+    width: 30,
+    height: 30,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quickBagCircle: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardInfo: { padding: 11 },
+  productName: { fontSize: 13, fontWeight: '700' },
+  productPrice: { fontSize: 12, fontWeight: '600', marginTop: 3 },
+  cardBuyBtn: {
+    marginTop: 9,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 4,
+  },
+  cardBuyBtnText: { fontSize: 12, fontWeight: '700' },
+
   loadMoreBtn: {
-    borderWidth: 3,
+    borderWidth: 1,
+    borderRadius: 999,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
   },
   loadMoreText: {
     fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 400,
+    borderRadius: 26,
+    borderWidth: 1,
+    padding: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+  },
+  modalProductSummary: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  modalThumb: { width: 58, height: 58, borderRadius: 14, resizeMode: 'contain' },
+  modalTitle: { fontSize: 15, fontWeight: '800' },
+  modalPrice: { fontSize: 13, fontWeight: '600', marginTop: 3 },
+  modalCloseBtn: { padding: 4 },
+  modalSizeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginTop: 18, marginBottom: 10 },
+  modalSizesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  modalSizePill: {
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    minWidth: 70,
+  },
+  modalSizeText: { fontSize: 14, fontWeight: '800' },
+  modalStockHint: { fontSize: 10, fontWeight: '600', marginTop: 2 },
+  modalActionsRow: { flexDirection: 'row', gap: 10, marginTop: 20 },
+  modalSecondaryBtn: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 13,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 6,
+  },
+  modalSecondaryBtnText: { fontSize: 12, fontWeight: '700' },
+  modalPrimaryBtn: {
+    flex: 1,
+    borderRadius: 999,
+    paddingVertical: 13,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalPrimaryBtnText: { fontSize: 12, fontWeight: '800' },
 });

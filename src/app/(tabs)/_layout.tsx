@@ -14,12 +14,13 @@ export default function TabLayout() {
     backgroundColor: colors.btnBg,
     color: colors.btnText,
     fontSize: 10,
-    fontWeight: '900' as const,
-    borderRadius: 0,
+    fontWeight: '800' as const,
+    borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: colors.bg,
+    borderColor: colors.card,
     minWidth: 18,
     height: 18,
+    lineHeight: 15,
   };
 
   return (
@@ -31,16 +32,19 @@ export default function TabLayout() {
           tabBarActiveTintColor: colors.text,
           tabBarInactiveTintColor: colors.subtext,
           tabBarLabelStyle: {
-            fontSize: 11,
-            fontWeight: '800',
+            fontSize: 10,
+            fontWeight: '700',
+            letterSpacing: 0.2,
           },
           tabBarStyle: {
-            backgroundColor: colors.bg,
-            borderTopWidth: 3,
+            backgroundColor: colors.card,
+            borderTopWidth: 1,
             borderTopColor: colors.border,
-            height: 62,
+            height: 64,
             paddingTop: 6,
             paddingBottom: 8,
+            elevation: 0,
+            shadowOpacity: 0,
           },
         }}
       >
@@ -49,7 +53,7 @@ export default function TabLayout() {
           options={{
             title: t.tabHome,
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} />
+              <Ionicons name={focused ? 'home' : 'home-outline'} size={21} color={color} />
             ),
           }}
         />
@@ -59,7 +63,7 @@ export default function TabLayout() {
           options={{
             title: t.tabSearch,
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'search' : 'search-outline'} size={22} color={color} />
+              <Ionicons name={focused ? 'search' : 'search-outline'} size={21} color={color} />
             ),
           }}
         />
@@ -71,7 +75,7 @@ export default function TabLayout() {
             tabBarBadge: totalFavoritos > 0 ? totalFavoritos : undefined,
             tabBarBadgeStyle: badgeStyle,
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} />
+              <Ionicons name={focused ? 'heart' : 'heart-outline'} size={21} color={color} />
             ),
           }}
         />
@@ -83,7 +87,7 @@ export default function TabLayout() {
             tabBarBadge: totalItems > 0 ? totalItems : undefined,
             tabBarBadgeStyle: badgeStyle,
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'cart' : 'cart-outline'} size={22} color={color} />
+              <Ionicons name={focused ? 'bag' : 'bag-outline'} size={21} color={color} />
             ),
           }}
         />
@@ -93,7 +97,7 @@ export default function TabLayout() {
           options={{
             title: t.tabAccount,
             tabBarIcon: ({ color, focused }) => (
-              <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
+              <Ionicons name={focused ? 'person' : 'person-outline'} size={21} color={color} />
             ),
           }}
         />
