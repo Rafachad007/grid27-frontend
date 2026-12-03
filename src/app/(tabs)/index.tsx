@@ -12,7 +12,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../services/api';
@@ -42,6 +42,8 @@ interface Producto {
   imagenes: { id: number; imagen: string }[];
   categoria?: { id: number; nombre: string };
   variantes?: Variante[];
+  calificacion_promedio?: string | number;
+  total_resenas?: number;
 }
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20];
@@ -51,6 +53,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const cardWidth = (width - 44) / 2;
   const heroCardWidth = Math.min(width * 0.66, 275);
+  const primerEnfoque = useRef(true);
 
   // Datos y carga
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -66,7 +69,9 @@ export default function HomeScreen() {
   const [busquedaDebounced, setBusquedaDebounced] = useState('');
   const [categoriaActiva, setCategoriaActiva] = useState<number | null>(null);
   const [tallaActiva, setTallaActiva] = useState<string | null>(null);
-  const [ordenActivo, setOrdenActivo] = useState<'-id' | 'precio' | '-precio'>('-id');
+  const [ordenActivo, setOrdenActivo] = useState<
+    '-id' | 'precio' | '-precio' | '-calificacion_promedio'
+  >('-id');
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
 
   // Paginación dinámica
@@ -86,14 +91,13 @@ export default function HomeScreen() {
   const { addToCart, items, totalItems } = useCart();
   const { isAuthenticated } = useAuth();
   const { isFavorito, toggleFavorito } = useFavorites();
-  const { colors, t } = usePreferences();
+  const { colors, t, language } = usePreferences();
 
   const mostrarToast = (texto: string, esRutaCuenta = false) => {
     setAviso({ texto, esRutaCuenta });
     setTimeout(() => setAviso(null), 2600);
   };
 
-  // Debounce para no saturar Django al escribir en el buscador
   useEffect(() => {
     const timer = setTimeout(() => {
       setBusquedaDebounced(busqueda.trim());
@@ -102,7 +106,6 @@ export default function HomeScreen() {
     return () => clearTimeout(timer);
   }, [busqueda]);
 
-  // Cargar categorías y últimos lanzamientos una sola vez al enfocar
   const cargarBase = useCallback(() => {
     Promise.all([
       api.get('/categorias/'),
@@ -117,12 +120,11 @@ export default function HomeScreen() {
       .catch(() => {});
   }, []);
 
-  // Cargar catálogo paginado y filtrado desde Django
   const cargarProductos = useCallback(
-    (esRefresh = false) => {
+    (esRefresh = false, silencioso = false) => {
       if (esRefresh) {
         setRefrescando(true);
-      } else if (!cargando) {
+      } else if (!cargando && !silencioso) {
         setCargandoPagina(true);
       }
       setErrorConexion(false);
@@ -161,7 +163,12 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       cargarBase();
-    }, [cargarBase, isAuthenticated])
+      if (primerEnfoque.current) {
+        primerEnfoque.current = false;
+      } else {
+        cargarProductos(false, true);
+      }
+    }, [cargarBase, cargarProductos, isAuthenticated])
   );
 
   useEffect(() => {
@@ -181,7 +188,6 @@ export default function HomeScreen() {
     }
   };
 
-  // Abrir selector rápido de talla/compra desde cualquier tarjeta
   const abrirCompraRapida = async (e: any, item: Producto) => {
     e.stopPropagation();
     setProductoModal(item);
@@ -260,9 +266,25 @@ export default function HomeScreen() {
       ? t.allProducts
       : categorias.find((c) => c.id === categoriaActiva)?.nombre.toUpperCase() || t.allProducts;
 
+  const renderCalificacionChip = (item: Producto) => {
+    const total = Number(item.total_resenas || 0);
+    const prom = parseFloat(String(item.calificacion_promedio || 0));
+    if (total === 0) return null;
+    return (
+      <View style={styles.ratingInlineRow}>
+        <Ionicons name="star" size={11} color={colors.text} />
+        <Text style={[styles.ratingInlineText, { color: colors.text }]}>
+          {prom.toFixed(1)}
+        </Text>
+        <Text style={[styles.ratingInlineCount, { color: colors.subtext }]}>
+          ({total})
+        </Text>
+      </View>
+    );
+  };
+
   const renderHeaderCatalogo = () => (
     <View style={styles.feedHeader}>
-      {/* Carrusel de recién agregados (solo en página 1 sin filtros) */}
       {!hayFiltrosActivos && paginaActual === 1 && destacados.length > 0 && (
         <View style={styles.featuredSection}>
           <View style={styles.sectionTitleRow}>
@@ -320,7 +342,6 @@ export default function HomeScreen() {
                     />
                   </Pressable>
 
-                  {/* Botón rápido de añadir sobre la imagen */}
                   <Pressable
                     style={[styles.quickAddFloatingHero, { backgroundColor: colors.btnBg }]}
                     onPress={(e) => abrirCompraRapida(e, item)}
@@ -333,11 +354,17 @@ export default function HomeScreen() {
                 </View>
 
                 <View style={styles.heroInfo}>
-                  {item.categoria?.nombre && (
-                    <Text style={[styles.heroCategory, { color: colors.subtext }]}>
-                      {item.categoria.nombre.toUpperCase()}
-                    </Text>
-                  )}
+                  <View style={styles.heroTopMeta}>
+                    {item.categoria?.nombre ? (
+                      <Text style={[styles.heroCategory, { color: colors.subtext }]}>
+                        {item.categoria.nombre.toUpperCase()}
+                      </Text>
+                    ) : (
+                      <View />
+                    )}
+                    {renderCalificacionChip(item)}
+                  </View>
+
                   <Text style={[styles.heroName, { color: colors.text }]} numberOfLines={1}>
                     {item.nombre}
                   </Text>
@@ -356,7 +383,6 @@ export default function HomeScreen() {
         </View>
       )}
 
-      {/* Encabezado de catálogo + Selector de cantidad por página (5 / 10 / 20) */}
       <View style={styles.allProductsHeader}>
         <View style={styles.catalogTitleGroup}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>{nombreCategoriaActiva}</Text>
@@ -482,7 +508,6 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
-      {/* Top Bar Minimalista */}
       <View style={[styles.header, { backgroundColor: colors.bg, borderBottomColor: colors.border }]}>
         <Text style={[styles.logo, { color: colors.text }]}>GRID27</Text>
         <View style={styles.headerIcons}>
@@ -503,7 +528,6 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Toast flotante redondeado */}
       {aviso && (
         <Pressable
           style={[styles.toastBox, { backgroundColor: colors.btnBg }]}
@@ -513,7 +537,6 @@ export default function HomeScreen() {
         </Pressable>
       )}
 
-      {/* Buscador + Botón de Filtros + Categorías directamente en Inicio */}
       {!errorConexion && (
         <View style={[styles.topControlsWrapper, { borderBottomColor: colors.border }]}>
           <View style={styles.searchRow}>
@@ -566,7 +589,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
 
-          {/* Panel desplegable de Tallas y Orden */}
           {mostrarFiltros && (
             <View
               style={[
@@ -578,7 +600,11 @@ export default function HomeScreen() {
                 <Text style={[styles.filterGroupLabel, { color: colors.subtext }]}>
                   {t.sizeLabel}
                 </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChipsRow}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.filterChipsRow}
+                >
                   <Pressable
                     onPress={() => {
                       setTallaActiva(null);
@@ -632,9 +658,17 @@ export default function HomeScreen() {
                 <Text style={[styles.filterGroupLabel, { color: colors.subtext }]}>
                   {t.sortLabel}
                 </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterChipsRow}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.filterChipsRow}
+                >
                   {[
                     { key: '-id', label: t.sortRecent },
+                    {
+                      key: '-calificacion_promedio',
+                      label: language === 'en' ? 'Top rated' : 'Mejor valoradas',
+                    },
                     { key: 'precio', label: t.sortLowPrice },
                     { key: '-precio', label: t.sortHighPrice },
                   ].map((opt) => {
@@ -675,7 +709,6 @@ export default function HomeScreen() {
             </View>
           )}
 
-          {/* Píldoras de Categorías */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -809,12 +842,8 @@ export default function HomeScreen() {
                   />
                 </Pressable>
 
-                {/* Botón rápido flotante sobre la imagen */}
                 <Pressable
-                  style={[
-                    styles.quickBagCircle,
-                    { backgroundColor: colors.btnBg },
-                  ]}
+                  style={[styles.quickBagCircle, { backgroundColor: colors.btnBg }]}
                   onPress={(e) => abrirCompraRapida(e, item)}
                 >
                   <Ionicons name="bag-add-outline" size={16} color={colors.btnText} />
@@ -825,11 +854,14 @@ export default function HomeScreen() {
                 <Text style={[styles.productName, { color: colors.text }]} numberOfLines={1}>
                   {item.nombre}
                 </Text>
-                <Text style={[styles.productPrice, { color: colors.subtext }]}>
-                  ${item.precio} MXN
-                </Text>
 
-                {/* Botón de compra / agregar directo */}
+                <View style={styles.priceAndStarsRow}>
+                  <Text style={[styles.productPrice, { color: colors.subtext }]}>
+                    ${item.precio} MXN
+                  </Text>
+                  {renderCalificacionChip(item)}
+                </View>
+
                 <Pressable
                   style={[
                     styles.cardBuyBtn,
@@ -848,7 +880,6 @@ export default function HomeScreen() {
         />
       )}
 
-      {/* Modal minimalista de Compra Rápida */}
       <Modal
         visible={productoModal !== null}
         transparent
@@ -1153,7 +1184,13 @@ const styles = StyleSheet.create({
   },
   quickAddFloatingText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
   heroInfo: { padding: 14 },
-  heroCategory: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8, marginBottom: 2 },
+  heroTopMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  heroCategory: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
   heroName: { fontSize: 15, fontWeight: '700' },
   heroBottomRow: {
     flexDirection: 'row',
@@ -1169,6 +1206,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+
+  ratingInlineRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  ratingInlineText: { fontSize: 11, fontWeight: '800' },
+  ratingInlineCount: { fontSize: 10, fontWeight: '600' },
 
   allProductsHeader: {
     flexDirection: 'row',
@@ -1239,7 +1280,14 @@ const styles = StyleSheet.create({
   },
   cardInfo: { padding: 11 },
   productName: { fontSize: 13, fontWeight: '700' },
-  productPrice: { fontSize: 12, fontWeight: '600', marginTop: 3 },
+  priceAndStarsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 3,
+  },
+  productPrice: { fontSize: 12, fontWeight: '600' },
   cardBuyBtn: {
     marginTop: 9,
     borderWidth: 1,

@@ -21,8 +21,8 @@ export function ConnectionError({ onRetry }: ConnectionErrorProps) {
           },
         ]}
       >
-        <View style={[styles.iconBox, { backgroundColor: colors.btnBg }]}>
-          <Ionicons name="cloud-offline-outline" size={34} color={colors.btnText} />
+        <View style={[styles.iconBox, { backgroundColor: colors.surface }]}>
+          <Ionicons name="cloud-offline-outline" size={32} color={colors.text} />
         </View>
 
         <Text style={[styles.title, { color: colors.text }]}>{t.connectionErrorTitle}</Text>
@@ -32,7 +32,7 @@ export function ConnectionError({ onRetry }: ConnectionErrorProps) {
           style={[styles.retryBtn, { backgroundColor: colors.btnBg }]}
           onPress={onRetry}
         >
-          <Ionicons name="refresh-sharp" size={18} color={colors.btnText} />
+          <Ionicons name="refresh-outline" size={17} color={colors.btnText} />
           <Text style={[styles.retryText, { color: colors.btnText }]}>{t.retryBtn}</Text>
         </Pressable>
       </View>
@@ -49,43 +49,51 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    borderWidth: 4,
-    borderBottomWidth: 8,
-    borderRightWidth: 8,
-    padding: 24,
+    maxWidth: 380,
+    borderWidth: 1,
+    borderRadius: 26,
+    padding: 28,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   iconBox: {
-    width: 64,
-    height: 64,
+    width: 72,
+    height: 72,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: -0.3,
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.2,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '500',
     textAlign: 'center',
     lineHeight: 19,
     marginTop: 8,
-    marginBottom: 22,
+    marginBottom: 24,
   },
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
-    paddingHorizontal: 24,
+    paddingHorizontal: 26,
     paddingVertical: 14,
+    borderRadius: 999,
   },
   retryText: {
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
 });

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import api from '../services/api';
 import { saveSession, getSession, clearSession } from '../utils/tokenStorage';
 
@@ -6,6 +6,7 @@ interface AuthContextType {
   token: string | null;
   username: string | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   loadingAuth: boolean;
   login: (username: string, password: string) => Promise<void>;
   register: (data: {
@@ -15,6 +16,7 @@ interface AuthContextType {
     password: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,17 +24,47 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
   const [loadingAuth, setLoadingAuth] = useState(true);
 
-  useEffect(() => {
-    getSession().then((session) => {
-      if (session.token && session.username) {
-        setToken(session.token);
-        setUsername(session.username);
+  const fetchProfile = useCallback(async (explicitToken?: string) => {
+    try {
+      const config = explicitToken
+        ? { headers: { Authorization: `Bearer ${explicitToken}` } }
+        : undefined;
+      const res = await api.get('/perfil/', config);
+      const adminFlag = Boolean(
+        res.data?.is_admin || res.data?.is_staff || res.data?.is_superuser
+      );
+      setIsAdmin(adminFlag);
+      if (res.data?.username) {
+        setUsername(res.data.username);
       }
-      setLoadingAuth(false);
-    });
+    } catch (error: any) {
+      if (error?.response?.status === 401) {
+        await clearSession();
+        setToken(null);
+        setUsername(null);
+        setIsAdmin(false);
+      }
+    }
   }, []);
+
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        const session = await getSession();
+        if (session.token && session.username) {
+          setToken(session.token);
+          setUsername(session.username);
+          await fetchProfile(session.token);
+        }
+      } finally {
+        setLoadingAuth(false);
+      }
+    };
+    initAuth();
+  }, [fetchProfile]);
 
   const login = async (user: string, password: string) => {
     const response = await api.post('/token/', {
@@ -43,6 +75,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await saveSession(accessToken, user.trim());
     setToken(accessToken);
     setUsername(user.trim());
+    await fetchProfile(accessToken);
   };
 
   const register = async (data: {
@@ -57,7 +90,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       first_name: data.first_name.trim(),
       password: data.password,
     });
-    // Inicia sesión automáticamente tras crear la cuenta
     await login(data.username, data.password);
   };
 
@@ -65,6 +97,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await clearSession();
     setToken(null);
     setUsername(null);
+    setIsAdmin(false);
+  };
+
+  const refreshProfile = async () => {
+    if (token) {
+      await fetchProfile(token);
+    }
   };
 
   return (
@@ -73,10 +112,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         username,
         isAuthenticated: !!token,
+        isAdmin,
         loadingAuth,
         login,
         register,
         logout,
+        refreshProfile,
       }}
     >
       {children}
