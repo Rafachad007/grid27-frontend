@@ -86,6 +86,7 @@ export default function ProductDetailScreen() {
   const [imagenActiva, setImagenActiva] = useState(0);
   const [avisoToast, setAvisoToast] = useState<{ texto: string; irACuenta?: boolean } | null>(null);
   const [guiaVisible, setGuiaVisible] = useState(false);
+  const [descExpandida, setDescExpandida] = useState(false);
 
   // Estado de reseñas
   const [resenas, setResenas] = useState<ResenaItem[]>([]);
@@ -311,12 +312,10 @@ export default function ProductDetailScreen() {
         resenaId = res.data.id;
       }
 
-      // Eliminar fotos quitadas al editar
       for (const imgId of fotosAEliminar) {
         await api.delete(`/imagenes-resena/${imgId}/`);
       }
 
-      // Subir cada nueva foto seleccionada
       for (const foto of fotosNuevas) {
         const formData = new FormData();
         formData.append('resena', String(resenaId));
@@ -681,7 +680,34 @@ export default function ProductDetailScreen() {
             ]}
           >
             <Text style={[styles.sectionTitle, { color: colors.subtext }]}>{t.detailsLabel}</Text>
-            <Text style={[styles.desc, { color: colors.text }]}>{producto.descripcion}</Text>
+            <Text
+              style={[styles.desc, { color: colors.text }]}
+              numberOfLines={descExpandida ? undefined : 4}
+            >
+              {producto.descripcion}
+            </Text>
+
+            {producto.descripcion.length > 140 && (
+              <Pressable
+                onPress={() => setDescExpandida((prev) => !prev)}
+                style={styles.verMasBtn}
+              >
+                <Text style={[styles.verMasText, { color: colors.text }]}>
+                  {descExpandida
+                    ? language === 'en'
+                      ? 'Show less'
+                      : 'Ver menos'
+                    : language === 'en'
+                    ? 'Read more'
+                    : 'Ver más'}
+                </Text>
+                <Ionicons
+                  name={descExpandida ? 'chevron-up' : 'chevron-down'}
+                  size={15}
+                  color={colors.text}
+                />
+              </Pressable>
+            )}
           </View>
         ) : null}
 
@@ -1303,7 +1329,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 2,
   },
-  image: { width: '100%', height: '100%', resizeMode: 'contain' },
+  image: { width: '100%', height: '100%', resizeMode: 'cover' },
   emptyImgBox: { height: 370, justifyContent: 'center', alignItems: 'center' },
 
   favFloatingBtn: {
@@ -1432,6 +1458,19 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   desc: { fontSize: 14, lineHeight: 21, fontWeight: '500' },
+  verMasBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingVertical: 4,
+  },
+  verMasText: {
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
 
   actionsColumn: {
     marginTop: 24,

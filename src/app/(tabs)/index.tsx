@@ -1150,7 +1150,7 @@ const styles = StyleSheet.create({
     height: 230,
     position: 'relative',
   },
-  heroImage: { width: '100%', height: '100%', resizeMode: 'contain' },
+  heroImage: { width: '100%', height: '100%', resizeMode: 'cover' },
   dropTag: {
     position: 'absolute',
     top: 12,
@@ -1256,7 +1256,7 @@ const styles = StyleSheet.create({
     height: 170,
     position: 'relative',
   },
-  image: { width: '100%', height: '100%', resizeMode: 'contain' },
+  image: { width: '100%', height: '100%', resizeMode: 'cover' },
   heartButton: {
     position: 'absolute',
     top: 8,
@@ -1354,7 +1354,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   modalProductSummary: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  modalThumb: { width: 58, height: 58, borderRadius: 14, resizeMode: 'contain' },
+  modalThumb: { width: 58, height: 58, borderRadius: 14, resizeMode: 'cover' },
   modalTitle: { fontSize: 15, fontWeight: '800' },
   modalPrice: { fontSize: 13, fontWeight: '600', marginTop: 3 },
   modalCloseBtn: { padding: 4 },
